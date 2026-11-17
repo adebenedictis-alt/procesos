@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Plan de Acción de Incidentes</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        corporate: {
+                            blue: '#0B2046',
+                            lightBlue: '#1D4ED8',
+                            gray: '#F3F4F6',
+                            darkGray: '#4B5563',
+                        }
+                    },
+                    animation: {
+                        'pop-in': 'popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+        }
+        
+        /* Estilos personalizados para el scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #0B2046; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #1D4ED8; }
+
+        /* Estilos para revelar texto en Tareas */
+        .reveal-text { 
+            opacity: 0; 
+            transform: translateX(-10px); 
+            transition: all 0.4s ease; 
+            pointer-events: none; 
+            visibility: hidden;
+        }
+        .revealed .reveal-text { 
+            opacity: 1; 
+            transform: translateX(0); 
+            pointer-events: auto;
+            visibility: visible;
+        }
+        
+        /* Transiciones para botones de check */
+        .check-btn { transition: all 0.3s ease; }
+        .revealed .check-btn.red-check { background-color: #EF4444; border-color: #EF4444; }
+        .revealed .check-btn.blue-check { background-color: #3B82F6; border-color: #3B82F6; }
+        .revealed .check-btn i { opacity: 1; color: white; }
+    </style>
+</head>
+<body class="bg-white font-sans text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO Y NAVEGACIÓN GLOBAL -->
+    <header class="bg-corporate-blue text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-shield-halved text-3xl mr-3 text-blue-300"></i>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-bold tracking-wide uppercase">Comando de Incidente</h1>
+                        <p class="text-blue-200 text-xs md:text-sm font-light">Atrapamiento de dedos por equipo en movimiento</p>
+                    </div>
+                </div>
+                
+                <!-- Menú de Navegación (Oculto en el Home inicialmente) -->
+                <nav id="top-nav" class="hidden flex-wrap justify-center gap-2">
+                    <button onclick="navigate('home')" class="bg-white text-corporate-blue hover:bg-gray-200 px-4 py-2 rounded-lg font-semibold text-sm transition-colors flex items-center shadow-sm">
+                        <i class="fa-solid fa-house mr-2"></i> Inicio
+                    </button>
+                    <button id="nav-recursos" onclick="navigate('recursos')" class="nav-btn bg-corporate-blue border border-blue-500 hover:bg-blue-800 text-white px-3 py-2 rounded-lg font-medium text-sm transition-colors flex items-center">
+                        <i class="fa-solid fa-toolbox mr-2"></i> Recursos
+                    </button>
+                    <button id="nav-acciones" onclick="navigate('acciones')" class="nav-btn bg-corporate-blue border border-blue-500 hover:bg-blue-800 text-white px-3 py-2 rounded-lg font-medium text-sm transition-colors flex items-center">
+                        <i class="fa-solid fa-list-check mr-2"></i> Acciones
+                    </button>
+                    <button id="nav-respuestas" onclick="navigate('respuestas')" class="nav-btn bg-corporate-blue border border-blue-500 hover:bg-blue-800 text-white px-3 py-2 rounded-lg font-medium text-sm transition-colors flex items-center">
+                        <i class="fa-solid fa-stopwatch mr-2"></i> Respuestas
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- VISTA 1: HOME (MENÚ PRINCIPAL) -->
+        <div id="view-home" class="block fade-in">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl md:text-4xl font-bold text-corporate-blue mb-4">Plan de Acción de Incidentes</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">Seleccione una etapa a continuación para gestionar los recursos, verificar acciones claves o seguir la línea de tiempo de respuestas inmediatas.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Card 1 -->
+                <button onclick="navigate('recursos')" class="group bg-[#f8f9fa] rounded-2xl p-8 shadow-sm hover:shadow-lg border border-gray-100 transition-all transform hover:-translate-y-2 text-left flex flex-col items-center text-center">
+                    <div class="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-boxes-stacked text-4xl text-blue-800"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-corporate-blue mb-3">Recursos, Herramientas y Materiales</h3>
+                    <p class="text-gray-500 flex-grow text-sm">Visualice y confirme la disponibilidad de recursos en planta.</p>
+                </button>
+
+                <!-- Card 2 -->
+                <button onclick="navigate('acciones')" class="group bg-[#f8f9fa] rounded-2xl p-8 shadow-sm hover:shadow-lg border border-gray-100 transition-all transform hover:-translate-y-2 text-left flex flex-col items-center text-center">
+                    <div class="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-list-check text-4xl text-red-700"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-corporate-blue mb-3">Acciones Claves y Prevención</h3>
+                    <p class="text-gray-500 flex-grow text-sm">Ejecute los pasos inmediatos y de prevención post-evento.</p>
+                </button>
+
+                <!-- Card 3 -->
+                <button onclick="navigate('respuestas')" class="group bg-[#f8f9fa] rounded-2xl p-8 shadow-sm hover:shadow-lg border border-gray-100 transition-all transform hover:-translate-y-2 text-left flex flex-col items-center text-center">
+                    <div class="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-timeline text-4xl text-green-700"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-corporate-blue mb-3">Primeras Respuestas Inmediatas</h3>
+                    <p class="text-gray-500 flex-grow text-sm">Siga el flujo de trabajo secuencial para atender el evento.</p>
+                </button>
+            </div>
+        </div>
+
+        <!-- VISTA 2: RECURSOS -->
+        <div id="view-recursos" class="hidden">
+            <div class="mb-8 border-b border-gray-100 pb-4">
+                <h2 class="text-2xl font-bold text-corporate-blue">Recursos, Herramientas y Materiales Disponibles</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Estación de alarma -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mr-4 text-red-500 shrink-0">
+                        <i class="fa-solid fa-bell text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Estación de alarma</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Estación manual en área.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- Brigadistas -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mr-4 text-blue-500 shrink-0">
+                        <i class="fa-solid fa-users text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Brigadistas</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Personal brigadista en planta.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- Equipos PABE -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center mr-4 text-orange-500 shrink-0">
+                        <i class="fa-solid fa-fire-extinguisher text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Equipos PABE</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Disponibles para aplicación.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- Disp. Seguridad -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mr-4 text-yellow-600 shrink-0">
+                        <i class="fa-solid fa-plug-circle-xmark text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Disp. Seguridad</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Parada emergencia, guardas.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- EPP -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mr-4 text-teal-500 shrink-0">
+                        <i class="fa-solid fa-hard-hat text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">EPP</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Equipos de Protección Personal.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- Camillas -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mr-4 text-green-500 shrink-0">
+                        <i class="fa-solid fa-bed-pulse text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Camillas</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Para traslado de lesionados.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- Ambulancia -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mr-4 text-red-500 shrink-0">
+                        <i class="fa-solid fa-truck-medical text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Ambulancia</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Presencia en planta.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- Servicio de Salud -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mr-4 text-blue-500 shrink-0">
+                        <i class="fa-solid fa-user-doctor text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Servicio de Salud</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Médicos y Paramédicos.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+
+                <!-- Plan Emergencia -->
+                <div onclick="activateResource(this)" class="bg-[#f8f9fa] rounded-xl p-4 flex items-center cursor-pointer border border-transparent hover:border-gray-200 transition-all relative overflow-hidden group">
+                    <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center mr-4 text-indigo-500 shrink-0">
+                        <i class="fa-solid fa-book-medical text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Plan Emergencia</h4>
+                        <p class="text-xs text-gray-500 mt-0.5">Protocolo de actuación.</p>
+                    </div>
+                    <div class="check-overlay hidden absolute inset-0 border-2 border-green-500 rounded-xl flex items-center justify-end pr-4 pointer-events-none transition-all">
+                        <i class="fa-solid fa-circle-check text-2xl text-green-500 bg-white rounded-full animate-pop-in"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 3: ACCIONES CLAVES -->
+        <div id="view-acciones" class="hidden max-w-6xl mx-auto">
+            <div class="mb-8">
+                <!-- Espacio vacío intencional para mantener el estilo limpio sin títulos redundantes si no es necesario -->
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                
+                <!-- Box 1: Acción Inmediata -->
+                <div class="bg-[#fff5f5] rounded-xl border border-red-200 overflow-hidden shadow-sm">
+                    <div class="p-6">
+                        <h3 class="font-bold text-xl text-red-700 flex items-center mb-6">
+                            <i class="fa-solid fa-bolt mr-2 text-red-600"></i> Acción Inmediata
+                        </h3>
+                        
+                        <div class="space-y-5">
+                            <!-- Tarea 1 -->
+                            <div class="task-row flex items-start gap-4">
+                                <button onclick="revealTask(this)" class="check-btn red-check w-6 h-6 rounded-full border border-red-500 text-red-500 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer shadow-sm hover:bg-red-50">
+                                    <i class="fa-solid fa-check text-[10px] opacity-0 transition-opacity"></i>
+                                </button>
+                                <div class="reveal-text text-gray-700 text-sm leading-relaxed">
+                                    <strong>Mantener la calma,</strong> despejar el área y restringir el acceso de personal no autorizado.
+                                </div>
+                            </div>
+                            
+                            <!-- Tarea 2 -->
+                            <div class="task-row flex items-start gap-4">
+                                <button onclick="revealTask(this)" class="check-btn red-check w-6 h-6 rounded-full border border-red-500 text-red-500 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer shadow-sm hover:bg-red-50">
+                                    <i class="fa-solid fa-check text-[10px] opacity-0 transition-opacity"></i>
+                                </button>
+                                <div class="reveal-text text-gray-700 text-sm leading-relaxed">
+                                    <strong>Activar al equipo de brigadistas</strong> de planta de forma inmediata.
+                                </div>
+                            </div>
+                            
+                            <!-- Tarea 3 -->
+                            <div class="task-row flex items-start gap-4">
+                                <button onclick="revealTask(this)" class="check-btn red-check w-6 h-6 rounded-full border border-red-500 text-red-500 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer shadow-sm hover:bg-red-50">
+                                    <i class="fa-solid fa-check text-[10px] opacity-0 transition-opacity"></i>
+                                </button>
+                                <div class="reveal-text text-gray-700 text-sm leading-relaxed">
+                                    <span class="bg-[#ffdada] px-1 rounded font-medium">Desenergizar y bloquear</span> el equipo involucrado de inmediato.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box 2: Prevención Post-Evento -->
+                <div class="bg-[#f8faff] rounded-xl border border-blue-200 overflow-hidden shadow-sm">
+                    <div class="p-6">
+                        <h3 class="font-bold text-xl text-corporate-blue flex items-center mb-6">
+                            <i class="fa-solid fa-shield-halved mr-2 text-corporate-blue"></i> Prevención Post-Evento
+                        </h3>
+                        
+                        <div class="space-y-5">
+                            <!-- Tarea 1 -->
+                            <div class="task-row flex items-start gap-4">
+                                <button onclick="revealTask(this)" class="check-btn blue-check w-6 h-6 rounded-full border border-blue-500 text-blue-500 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer shadow-sm hover:bg-blue-50">
+                                    <i class="fa-solid fa-check text-[10px] opacity-0 transition-opacity"></i>
+                                </button>
+                                <div class="reveal-text text-gray-700 text-sm leading-relaxed">
+                                    Garantizar <strong>guardas protectoras 360°</strong> en equipos rotativos.
+                                </div>
+                            </div>
+                            
+                            <!-- Tarea 2 -->
+                            <div class="task-row flex items-start gap-4">
+                                <button onclick="revealTask(this)" class="check-btn blue-check w-6 h-6 rounded-full border border-blue-500 text-blue-500 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer shadow-sm hover:bg-blue-50">
+                                    <i class="fa-solid fa-check text-[10px] opacity-0 transition-opacity"></i>
+                                </button>
+                                <div class="reveal-text text-gray-700 text-sm leading-relaxed">
+                                    Asegurar funcionamiento de <strong>dispositivos de seguridad</strong> (parada de emergencia, micro swiche, fotoceldas, etc).
+                                </div>
+                            </div>
+                            
+                            <!-- Tarea 3 -->
+                            <div class="task-row flex items-start gap-4">
+                                <button onclick="revealTask(this)" class="check-btn blue-check w-6 h-6 rounded-full border border-blue-500 text-blue-500 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer shadow-sm hover:bg-blue-50">
+                                    <i class="fa-solid fa-check text-[10px] opacity-0 transition-opacity"></i>
+                                </button>
+                                <div class="reveal-text text-gray-700 text-sm leading-relaxed">
+                                    Cumplimiento estricto de I.T, AROS, PDT, PABE y PTS en líneas o equipos.
+                                </div>
+                            </div>
+
+                            <!-- Tarea 4 -->
+                            <div class="task-row flex items-start gap-4">
+                                <button onclick="revealTask(this)" class="check-btn blue-check w-6 h-6 rounded-full border border-blue-500 text-blue-500 flex items-center justify-center shrink-0 mt-0.5 cursor-pointer shadow-sm hover:bg-blue-50">
+                                    <i class="fa-solid fa-check text-[10px] opacity-0 transition-opacity"></i>
+                                </button>
+                                <div class="reveal-text text-gray-700 text-sm leading-relaxed">
+                                    <strong>Comunicación bidireccional</strong> entre personal de mantenimiento y operadores al intervenir.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 4: PRIMERAS RESPUESTAS (TIMELINE) -->
+        <div id="view-respuestas" class="hidden max-w-4xl mx-auto">
+            
+            <div class="relative ml-4 md:ml-6 space-y-6 pb-8 mt-6">
+                <!-- Linea vertical conectora -->
+                <div class="absolute left-[-16px] top-4 bottom-0 w-[2px] bg-blue-200/60 z-0"></div>
+                
+                <!-- Punto 1: Notificación -->
+                <div class="relative pl-8 z-10">
+                    <div class="absolute w-8 h-8 bg-[#1e293b] text-white rounded-full flex items-center justify-center font-bold shadow-md -left-[32px] top-4 text-sm z-20">1</div>
+                    <div class="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onclick="toggleAccordion('acc1')">
+                        <div class="px-6 py-4 flex items-center bg-[#f4f7ff] rounded-t-xl">
+                            <i class="fa-solid fa-bullhorn text-blue-600 mr-3 text-lg"></i>
+                            <h3 class="text-base font-bold text-blue-800">Notificación y Alerta</h3>
+                        </div>
+                        <div id="acc1" class="accordion-content bg-white">
+                            <div class="p-6 text-sm text-gray-700 leading-relaxed">
+                                <ul class="list-disc pl-5 space-y-3 marker:text-gray-400">
+                                    <li>La persona que observe el evento debe activar la estación manual de alarma de la zona o la más cercana.</li>
+                                    <li>Notificar al dueño del área, brigadistas, GTI, GTE y éste a su vez informa al Coordinador EMCE, SSA Y Servicio de salud.</li>
+                                    <li>Activar al personal brigadistas de emergencia del área para el control del evento.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Punto 2: Verificación -->
+                <div class="relative pl-8 z-10">
+                    <div class="absolute w-8 h-8 bg-[#3b82f6] text-white rounded-full flex items-center justify-center font-bold shadow-md -left-[32px] top-4 text-sm z-20">2</div>
+                    <div class="bg-white rounded-xl shadow-sm border border-blue-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onclick="toggleAccordion('acc2')">
+                        <div class="px-6 py-4 flex items-center bg-white rounded-t-xl">
+                            <i class="fa-solid fa-magnifying-glass text-blue-500 mr-3 text-lg"></i>
+                            <h3 class="text-base font-bold text-blue-600">Verificación</h3>
+                        </div>
+                        <div id="acc2" class="accordion-content bg-white border-t border-gray-50">
+                            <div class="p-6 text-sm text-gray-700 leading-relaxed">
+                                <ul class="list-disc pl-5 space-y-3 marker:text-gray-400">
+                                    <li>Se debe mantener la calma y <strong>detener las actividades</strong> que se estén realizando cercanas al evento.</li>
+                                    <li>Mantener el área despejada, solo personal autorizado.</li>
+                                    <li>Validar la magnitud del evento, gravedad de la lesión y estado de consciencia del lesionado.</li>
+                                    <li>Verificar las condiciones del equipo o máquina involucrada y <span class="bg-[#fff3c4] px-1 rounded">asegurarse que se encuentre desenergizado</span>.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Punto 3: Actuación -->
+                <div class="relative pl-8 z-10">
+                    <div class="absolute w-8 h-8 bg-[#ea580c] text-white rounded-full flex items-center justify-center font-bold shadow-md -left-[32px] top-4 text-sm z-20">3</div>
+                    <div class="bg-white rounded-xl shadow-sm border border-orange-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onclick="toggleAccordion('acc3')">
+                        <div class="px-6 py-4 flex items-center bg-[#fff8f2] rounded-t-xl">
+                            <i class="fa-solid fa-briefcase-medical text-orange-600 mr-3 text-lg"></i>
+                            <h3 class="text-base font-bold text-orange-700">Actuación</h3>
+                        </div>
+                        <div id="acc3" class="accordion-content bg-white">
+                            <div class="p-6 text-sm text-gray-700 leading-relaxed">
+                                <ul class="list-disc pl-5 space-y-3 marker:text-gray-400">
+                                    <li>El personal que atienda al lesionado debe estar <strong>capacitado y entrenado en primeros auxilios</strong> (heridas, amputaciones, fracturas). Preferiblemente brigadistas.</li>
+                                    <li>Desaloje el área y aplicar medidas de acordonamiento.</li>
+                                    <li>Se activa el plan de rescate o traslado del lesionado con personal paramédico.</li>
+                                    <li>La ambulancia de planta debe trasladarse al lugar del evento con personal de salud.</li>
+                                    <li>Personal médico y brigadistas aplican primeros auxilios y trasladan al lesionado para estabilización.</li>
+                                    <li>En caso de requerir traslado a centro médico externo, se traslada en ambulancia con el supervisor inmediato.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Punto 4: Investigación -->
+                <div class="relative pl-8 z-10">
+                    <div class="absolute w-8 h-8 bg-[#16a34a] text-white rounded-full flex items-center justify-center font-bold shadow-md -left-[32px] top-4 text-sm z-20">4</div>
+                    <div class="bg-white rounded-xl shadow-sm border border-green-300 overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onclick="toggleAccordion('acc4')">
+                        <div class="px-6 py-4 flex items-center bg-[#f3fbf5] rounded-t-xl">
+                            <i class="fa-solid fa-file-contract text-green-700 mr-3 text-lg"></i>
+                            <h3 class="text-base font-bold text-green-800">Investigación y Cierre</h3>
+                        </div>
+                        <div id="acc4" class="accordion-content bg-white">
+                            <div class="p-6 text-sm text-gray-700 leading-relaxed">
+                                <ul class="list-disc pl-5 space-y-3 marker:text-gray-400">
+                                    <li>El GTI realiza el reporte preliminar del evento por correo al grupo EMCE.</li>
+                                    <li>Se activa equipo multidisciplinario (GTE, dueño de área, SSA) para investigaciones y definir causas y acciones de prevención.</li>
+                                    <li>SSA realiza el reporte del accidente ante <strong>INPSASEL</strong>.</li>
+                                    <li>El EMCE se reúne para evaluar la capacidad de respuesta en la atención del evento.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER CORPORATIVO -->
+    <footer class="bg-gray-800 text-gray-400 py-6 text-center text-sm mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <p>&copy; <script>document.write(new Date().getFullYear())</script> Sistema de Gestión de Seguridad y Salud Ocupacional.</p>
+            <p class="mt-1">Documento Confidencial Interno - Protocolo de Actuación ante Incidentes.</p>
+        </div>
+    </footer>
+
+    <!-- SCRIPT DE LÓGICA DE LA APLICACIÓN -->
+    <script>
+        // 1. LÓGICA DE NAVEGACIÓN
+        const views = ['home', 'recursos', 'acciones', 'respuestas'];
+        
+        function navigate(targetView) {
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                
+                const btn = document.getElementById(`nav-${v}`);
+                if (btn) {
+                    btn.classList.remove('bg-white', 'text-corporate-blue', 'hover:bg-gray-200');
+                    btn.classList.add('bg-corporate-blue', 'text-white', 'border-blue-500', 'hover:bg-blue-800');
+                }
+            });
+            
+            const viewElement = document.getElementById(`view-${targetView}`);
+            viewElement.classList.remove('hidden');
+            viewElement.style.opacity = '0';
+            setTimeout(() => { viewElement.style.transition = 'opacity 0.4s'; viewElement.style.opacity = '1'; }, 10);
+            
+            const topNav = document.getElementById('top-nav');
+            if (targetView !== 'home') {
+                topNav.classList.remove('hidden');
+                topNav.classList.add('flex');
+                
+                const activeBtn = document.getElementById(`nav-${targetView}`);
+                if (activeBtn) {
+                    activeBtn.classList.remove('bg-corporate-blue', 'text-white', 'border-blue-500', 'hover:bg-blue-800');
+                    activeBtn.classList.add('bg-white', 'text-corporate-blue', 'hover:bg-gray-200');
+                }
+            } else {
+                topNav.classList.add('hidden');
+                topNav.classList.remove('flex');
+            }
+        }
+        // 2. LÓGICA DE ANIMACIÓN DE RECURSOS (SECCIÓN 1 - AHORA PERMANENTE Y DESELECCIONABLE)
+        function activateResource(element) {
+            const checkOverlay = element.querySelector('.check-overlay');
+            // Alterna la visibilidad del check (permite deseleccionar)
+            checkOverlay.classList.toggle('hidden');
+            // Alterna un leve borde para resaltar que fue seleccionado
+            element.classList.toggle('border-green-200');
+            element.classList.toggle('shadow-sm');
+        }
+
+        // 3. LÓGICA DE TAREAS/ACCIONES (SECCIÓN 2 - REVELAR TEXTO Y DESELECCIONABLE)
+        function revealTask(btnElement) {
+            const taskRow = btnElement.closest('.task-row');
+            // Alterna la clase que revela el texto y rellena el botón (permite deseleccionar)
+            taskRow.classList.toggle('revealed');
+        }
+
+        // 4. LÓGICA DE ACORDEÓN (SECCIÓN 3)
+        function toggleAccordion(contentId) {
+            const content = document.getElementById(contentId);
+            
+            if (content.style.maxHeight && content.style.maxHeight !== '0px') {
+                // Si está abierto, lo cerramos
+                content.style.maxHeight = '0px';
+            } else {
+                // Lo abrimos. No cerramos los demás para permitir lectura de varios puntos.
+                content.style.maxHeight = content.scrollHeight + "px";
+            }
+        }
+    </script>
+</body>
+</html>
